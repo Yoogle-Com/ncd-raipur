@@ -233,6 +233,48 @@ function setLoggedOfficer(o){
 }
 
 
+
+function getMyRows(){
+  if(!loggedOfficer)return[];
+  const nm=loggedOfficer.name.toLowerCase(),mob=String(loggedOfficer.mobile||"").trim();
+  const shortNm=nm.split(",")[0].trim();
+  return (rows||[]).filter(r=>{
+    const ro=String(r.officer||"").toLowerCase();
+    return ro===nm || (shortNm && ro.includes(shortNm)) || (mob && String(r.mobile||"").trim()===mob);
+  }).sort((a,b)=>(b.ts||0)-(a.ts||0));
+}
+function openMySubmissions(){
+  const mine=getMyRows();
+  const listHtml=mine.length?mine.map((r,i)=>{
+    const c=catOf(r);
+    return `<div class="pri" style="cursor:pointer" data-myopen="${esc(r.ref)}">
+      <div style="min-width:0;flex:1">
+        <div style="font-weight:700;font-size:13px">${i+1}. ${esc(r.samiti)}</div>
+        <div class="mu" style="font-size:11px;margin-top:2px">📍 ${esc(r.block||"—")} · ${esc(r.ref)} · ${fmtT(r.ts)}</div>
+      </div>
+      <div class="row" style="gap:6px;flex-wrap:nowrap">
+        ${c?`<span class="pill" style="background:var(--c${c});font-size:11px">${CATN[c-1]}</span>`:""}
+        <button type="button" class="btn g sm" style="padding:4px 8px;font-size:11px">👁️ देखें</button>
+      </div>
+    </div>`;
+  }).join(""):`<p class="mu" style="padding:20px 0;text-align:center">आपने अभी तक कोई सत्यापन जमा नहीं किया है।</p>`;
+  $("#dr-host").innerHTML=`<div class="dr-bg" id="drbg"><div class="dr" role="dialog" aria-label="मेरे द्वारा जमा सत्यापन">
+    <div class="row sp" style="margin-bottom:10px">
+      <div><h2 style="font-size:18px;margin:0">📋 मेरे द्वारा जमा (${mine.length})</h2><span class="mu" style="font-size:12px">${esc(loggedOfficer?loggedOfficer.name:"")}</span></div>
+      <button type="button" class="btn g sm" id="drx">बंद करें ✕</button>
+    </div>
+    <div style="background:rgba(5,150,105,.08);border:1px solid rgba(5,150,105,.25);border-radius:10px;padding:10px 12px;font-size:12px;margin-bottom:12px">
+      ✅ आपने अब तक कुल <b>${mine.length}</b> समितियों का सत्यापन सफलतापूर्वक पूरा कर लिया है। किसी भी समिति पर क्लिक करके पूरा भरा हुआ प्रपत्र देख सकते हैं।
+    </div>
+    <div>${listHtml}</div>
+  </div></div>`;
+  $("#drx").onclick=closeDrawer;
+  $("#drbg").onclick=e=>{if(e.target.id==="drbg")closeDrawer()};
+  $("#dr-host").querySelectorAll("[data-myopen]").forEach(el=>{
+    el.onclick=()=>openRow(el.dataset.myopen);
+  });
+}
+
 let step=0,ans={},done=null,dup=null,draftAsk=null,busy=false;
 let masterDocs=[],master=[],rows=[],loaded=false,subbed=false,loadTimer=null;
 const F={block:"",cls:"",officer:"",building:"",audit:"",cats:[],flags:[],health:"",entry:"",preset:"all",from:"",to:"",q:"",page:0,sk:"ts",sd:-1};
@@ -359,16 +401,21 @@ function renderForm(){
   if(lp)lp.onkeydown=e=>{if(e.key==="Enter")doLogin()};
   return;
  }
- if(done){app.innerHTML=`<div class="card ok"><div class="ck" ${done.pending?'style="background:var(--wa)"':""}>${done.pending?"⏳":"✓"}</div><h2>${done.pending?"सत्यापन फोन में सुरक्षित है — अभी जमा नहीं हुआ":"सत्यापन सफलतापूर्वक जमा हुआ"}</h2><p class="mu">संदर्भ क्रमांक</p><h2 style="color:var(--pr)">${esc(done.ref)}</h2>${done.note?`<p class="mu">${esc(done.note)}</p>`:""}<div class="bar" style="justify-content:center;flex-wrap:wrap"><button class="btn" id="nw">नया सत्यापन भरें</button>${done.pending?'<button class="btn g" id="rt">अभी भेजें</button>':""}</div></div>`;
+ if(done){app.innerHTML=`<div class="card ok"><div class="ck" ${done.pending?'style="background:var(--wa)"':""}>${done.pending?"⏳":"✓"}</div><h2>${done.pending?"सत्यापन फोन में सुरक्षित है — अभी जमा नहीं हुआ":"सत्यापन सफलतापूर्वक जमा हुआ"}</h2><p class="mu">संदर्भ क्रमांक</p><h2 style="color:var(--pr)">${esc(done.ref)}</h2>${done.note?`<p class="mu">${esc(done.note)}</p>`:""}<div class="bar" style="justify-content:center;flex-wrap:wrap"><button class="btn" id="nw">नया सत्यापन भरें</button><button class="btn g" id="rv_sub">👁️ भरा हुआ प्रपत्र देखें</button><button class="btn g" id="my_sub_btn">📋 मेरे द्वारा जमा (${getMyRows().length})</button>${done.pending?'<button class="btn g" id="rt">अभी भेजें</button>':""}</div></div>`;
+  const rvs=$("#rv_sub");if(rvs)rvs.onclick=()=>openRow(done.ref);
+  const msb=$("#my_sub_btn");if(msb)msb.onclick=()=>openMySubmissions();
   $("#nw").onclick=()=>{done=null;newForm();renderForm();scrollTo(0,0)};const rt=$("#rt");if(rt)rt.onclick=async()=>{rt.disabled=true;rt.textContent="भेज रहे हैं…";await flushQ();done.pending=getQ().some(x=>x.rec.ref===done.ref);if(!done.pending)done.note="जमा हो गया ✓";renderForm()};return}
  if(draftAsk){app.innerHTML=`<div class="card"><h2>अधूरा सत्यापन मिला</h2><p class="sub">इस फोन में पिछला अधूरा प्रपत्र सुरक्षित है: <b>${esc(draftText(draftAsk))}</b> · ${fmtT(draftAsk.ts)}</p><div class="bar" style="justify-content:flex-start;flex-wrap:wrap"><button class="btn" id="dc">जारी रखें</button><button class="btn g" id="dn">नया शुरू करें</button></div></div>`;
   $("#dc").onclick=()=>{ans=draftAsk.ans||{};step=Math.min(draftAsk.step||0,PARTS.length-1);draftAsk=null;renderForm()};$("#dn").onclick=()=>{ls.del(DK);draftAsk=null;newForm();renderForm()};return}
  const all=vq(),idx=all.filter(q=>q.p===step),first=idx[0].n,last=idx[idx.length-1].n;
  const qn=getQ().length;const nb=(!API_OK?`<div class="warn bad">सर्वर लिंक (API_URL) अभी सेट नहीं है। प्रपत्र भर सकते हैं, पर जमा करने के लिए HO से सही लिंक लें।</div>`:"")+(qn?`<div class="warn">${qn} सत्यापन इस फोन में रुके हैं, अभी जमा नहीं हुए। <button type="button" class="btn sm" id="qs" style="margin-left:8px">अभी भेजें</button></div>`:"");
  app.innerHTML=`<div class="card">
- <div class="row sp" style="background:rgba(79,70,229,.07);border:1px solid rgba(79,70,229,.22);border-radius:10px;padding:8px 12px;margin-bottom:14px;font-size:13px">
-  <div>👤 <b>लॉगिन अधिकारी:</b> <span style="color:var(--pr);font-weight:700">${esc(loggedOfficer.name)}</span></div>
-  <button type="button" class="btn g sm" id="btn_off_logout" style="padding:4px 10px;font-size:12px">🚪 लॉगआउट</button>
+ <div class="row sp" style="background:rgba(79,70,229,.07);border:1px solid rgba(79,70,229,.22);border-radius:10px;padding:8px 12px;margin-bottom:14px;font-size:13px;gap:8px">
+  <div style="min-width:0;flex:1">👤 <b>लॉगिन अधिकारी:</b> <span style="color:var(--pr);font-weight:700">${esc(loggedOfficer.name)}</span></div>
+  <div class="row" style="gap:6px">
+   <button type="button" class="btn g sm" id="btn_my_subs" style="padding:4px 10px;font-size:12px;border-color:var(--pr);color:var(--pr);font-weight:600">📋 मेरे द्वारा जमा (<span id="my_sub_cnt">${getMyRows().length}</span>)</button>
+   <button type="button" class="btn g sm" id="btn_off_logout" style="padding:4px 10px;font-size:12px">🚪 लॉगआउट</button>
+  </div>
  </div>
  ${nb}<div class="steps">${PARTS.map((s,i)=>`<div class="st ${i<step?"done":i===step?"on":""}">भाग ${i+1}<br>${s}</div>`).join("")}</div>
  <div class="row sp" style="align-items:flex-start"><div><h2>भाग ${step+1}: ${PARTS[step]}</h2><p class="sub">प्रश्न ${first}–${last} / ${all.length} · <span class="req">*</span> अनिवार्य · स्वतः सुरक्षित</p></div><button type="button" class="btn g sm" id="btn_reset_form" style="font-size:12px;padding:6px 10px" title="पूरा ड्राफ्ट साफ़ करके नया फ़ॉर्म शुरू करें">🔄 फ़ॉर्म साफ़ करें</button></div>${idx.map(field).join("")}
@@ -483,6 +530,7 @@ function renderForm(){
  const sc=$("#samiti_clear");if(sc)sc.onclick=()=>{if(ss)ss.value="";updateSamitiDropdown()};
  if($("#dgo")){$("#dgo").onclick=()=>{ans._dupOk=skey(ans.samiti,ans.block);dup=null;step++;renderForm();scrollTo(0,0)};$("#dno").onclick=()=>{dup=null;ans.samiti="";renderForm()}}
  $("#bk").onclick=()=>{collect();dup=null;step--;saveDraft();renderForm();scrollTo(0,0)};
+  const bms=$("#btn_my_subs");if(bms)bms.onclick=()=>openMySubmissions();
   const bol=$("#btn_off_logout");if(bol)bol.onclick=()=>{if(confirm("क्या आप लॉगआउट करके दूसरे अधिकारी से लॉगिन करना चाहते हैं?")){setLoggedOfficer(null);renderForm()}};
   const brf=$("#btn_reset_form");if(brf)brf.onclick=()=>{if(confirm("क्या आप वर्तमान प्रपत्र साफ़ करके नया प्रपत्र शुरू करना चाहते हैं?")){ls.del(DK);newForm();renderForm();toast("प्रपत्र साफ़ कर दिया गया");}};
  $("#nx").onclick=onNext}
@@ -929,7 +977,7 @@ async function loadSubmittedRows(){if(!API_OK)return;try{const p=pw||ss.get("ncd
       });
       saveOfficersLocal();
     }
-    if(view==="form"){updateSamitiDropdown();updateOfficerDropdown();}
+    if(view==="form"){updateSamitiDropdown();updateOfficerDropdown();const msc=$("#my_sub_cnt");if(msc)msc.textContent=getMyRows().length;}
     if(view==="dash"&&dtab==="of"){renderDash();}
   }}catch(e){console.warn("loadSubmittedRows:",e)}}
 async function loadOfficersFromBackend(){
@@ -1008,7 +1056,7 @@ function masterTab(R){const pend=pendList(R),byB=tally(pend,m=>m.c.startsWith("�
  <div class="card"><h3>बाकी समितियों की सूची</h3><p class="sub">जो समितियाँ अभी तक सत्यापित नहीं हुईं, उनकी CSV डाउनलोड करके निरीक्षकों को बाँटी जा सकती है।</p><button class="btn g sm" data-act="pcsv">⬇ बाकी सूची (CSV)</button></div></div>
  ${pend.length?`<div class="card"><h3>बाकी समितियाँ (पहली 60)</h3><div class="tw"><table><thead><tr><th>समिति</th><th>वर्ग</th></tr></thead><tbody>${pend.slice(0,60).map(m=>`<tr style="cursor:default"><td>${esc(m.n)}</td><td>${m.c.startsWith("ग्रामीण")?"ग्रामीण":"आवासीय/अन्य"}</td></tr>`).join("")}</tbody></table></div></div>`:""}`}
 function pcsv(){const P=pendList(demo?demoRows():rows),c=v=>'"'+String(v??"").replace(/"/g,'""')+'"';dl("ncd-baaki-samitiyan.csv","﻿"+[["क्रम","समिति","वर्ग"].map(c).join(","),...P.map((m,i)=>[i+1,m.n,m.c.startsWith("ग्रामीण")?"ग्रामीण":"आवासीय/अन्य"].map(c).join(","))].join("\n"))}
-function openRow(ref){const R=demo?demoRows():rows,r=R.find(x=>x.ref===ref);if(!r)return;
+function openRow(ref){const R=demo?demoRows():rows;let r=R.find(x=>x.ref===ref);if(!r){const q=getQ().find(x=>x.rec&&x.rec.ref===ref);if(q)r=q.rec}if(!r)return;
  const parts=PARTS.map((p,i)=>`<h3 style="margin:16px 0 4px;color:var(--pr)">भाग ${i+1}: ${p}</h3>`+Q.filter(q=>q.p===i&&q.t!=="ph").map(q=>{let v=r[q.k];if(Array.isArray(v))v=v.join(", ");if(v==null||v==="")return"";if(q.k==="gps"){const g=String(v).replace(/\s/g,"");v=`<a href="https://www.google.com/maps?q=${encodeURIComponent(g)}" target="_blank" rel="noopener" style="color:var(--pr)">${esc(v)} ↗</a>`}else v=esc(v);return`<div class="qa"><small>${esc(q.l)}</small><div>${v}</div></div>`}).join("")).join("");
  const ph=(Array.isArray(r.photos)?r.photos:[]).filter(x=>/^[\w-]{10,80}$/.test(x)).map((id,i)=>`<a href="https://drive.google.com/file/d/${id}/view" target="_blank" rel="noopener"><img src="https://drive.google.com/thumbnail?id=${id}&sz=w900" alt="फोटो ${i+1}" style="max-width:100%;border-radius:10px;border:1px solid var(--bd);margin:6px 0"></a>`).join("");
  $("#dr-host").innerHTML=`<div class="dr-bg" id="drbg"><div class="dr" role="dialog" aria-label="सत्यापन विवरण"><div class="row sp"><div style="min-width:0"><h2 style="font-size:18px">${esc(r.samiti)}</h2><span class="mu">${esc(r.ref)} · ${fmtT(r.ts)}</span></div><button class="btn g sm" id="drx">बंद करें ✕</button></div>${ph?`<div style="margin:12px 0">${ph}</div>`:""}${parts}${isOwner&&!demo?`<div style="margin-top:20px" id="drdel"><button class="btn g sm" id="drd1" style="color:var(--er)">इस प्रविष्टि को हटाएँ</button></div>`:""}</div></div>`;
