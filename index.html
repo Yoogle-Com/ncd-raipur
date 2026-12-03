@@ -116,8 +116,8 @@ const YN=["हाँ","नहीं"],CLS=["ग्रामीण / PACS / द�
 const CATS=["1 - पूर्णतः कार्यशील","2 - आंशिक रूप से कार्यशील","3 - अस्थायी रूप से निष्क्रिय","4 - पूर्णतः निष्क्रिय","5 - केवल पंजीकृत"];
 const CATN=["पूर्णतः कार्यशील","आंशिक कार्यशील","अस्थायी निष्क्रिय","पूर्णतः निष्क्रिय","केवल पंजीकृत"];
 const BUILD=["स्वयं का भवन","किराये का भवन","अन्य शासकीय भवन में","भवन उपलब्ध नहीं"];
-const AUDIT=["अंकेक्षण 2024-25 तक पूर्ण","अंकेक्षण केवल 2023-24 तक पूर्ण","अंकेक्षण लंबित / नहीं हुआ"];
-const ACTS=["वस्तुओं का क्रय-विक्रय","कृषि साख / ऋण वितरण","उर्वरक / खाद-बीज वितरण","उचित मूल्य दुकान (PDS)","दुग्ध संकलन / मत्स्य / उत्पादन","कोई गतिविधि संचालित नहीं","अन्य"];
+const AUDIT=["अंकेक्षण 2025-26 तक पूर्ण","अंकेक्षण 2024-25 तक पूर्ण","अंकेक्षण केवल 2023-24 तक पूर्ण","अंकेक्षण लंबित / नहीं हुआ"];
+const ACTS=["धान उपार्जन","CSC & Micro ATM","कृषि साख / ऋण वितरण","उर्वरक / खाद-बीज वितरण","उचित मूल्य दुकान (PDS)","वस्तुओं का क्रय-विक्रय","दुग्ध संकलन / मत्स्य / उत्पादन","कोई गतिविधि संचालित नहीं","अन्य"];
 // p=भाग, t=प्रकार (t text,n number,m mobile,d datetime,a textarea,r radio,c checkbox,g gps,ph photo), opt=वैकल्पिक, hide=शर्त
 const Q=[
 {k:"officer",p:0,t:"t",l:"निरीक्षण अधिकारी का नाम एवं पदनाम"},
@@ -148,9 +148,9 @@ const Q=[
 {k:"member_txn",p:2,t:"r",l:"क्या सदस्यों द्वारा नियमित आर्थिक/व्यावसायिक लेन-देन किया जाता है?",o:YN},
 {k:"agm",p:2,t:"r",l:"क्या वार्षिक आमसभा (AGM) एवं प्रबंधकारिणी बैठकें नियमित होती हैं?",o:YN},
 {k:"bank",p:3,t:"r",l:"क्या बैंक खाता सक्रिय है एवं विगत 12 माह में लेन-देन हुआ है?",o:YN},
-{k:"to1",p:3,t:"n",l:"वित्तीय वर्ष 2023-24 का टर्नओवर (₹)",hide:a=>a.biz3y==="नहीं"},
-{k:"to2",p:3,t:"n",l:"वित्तीय वर्ष 2024-25 का टर्नओवर (₹)",hide:a=>a.biz3y==="नहीं"},
-{k:"to3",p:3,t:"n",l:"वित्तीय वर्ष 2025-26 का टर्नओवर (₹)",hide:a=>a.biz3y==="नहीं"},
+{k:"to1",p:3,t:"n",dec:1,l:"वित्तीय वर्ष 2023-24 का टर्नओवर (₹)",hide:a=>a.biz3y==="नहीं"},
+{k:"to2",p:3,t:"n",dec:1,l:"वित्तीय वर्ष 2024-25 का टर्नओवर (₹)",hide:a=>a.biz3y==="नहीं"},
+{k:"to3",p:3,t:"n",dec:1,l:"वित्तीय वर्ष 2025-26 का टर्नओवर (₹)",hide:a=>a.biz3y==="नहीं"},
 {k:"books",p:3,t:"r",l:"क्या कैशबुक, लेजर एवं लेखा अभिलेख नियमित संधारित हैं?",o:YN},
 {k:"audit",p:3,t:"r",l:"विगत 3 वर्षों का वैधानिक अंकेक्षण (Statutory Audit) स्थिति",o:AUDIT},
 {k:"loan",p:4,t:"r",l:"क्या समिति पर बैंक ऋण, शासकीय ऋण अथवा देनदारी बकाया है?",o:YN},
@@ -345,15 +345,86 @@ function field(q){
   <select id="i_samiti" name="samiti" style="font-weight:500;padding:11px 13px"><option value="">-- समिति चुनें --</option></select>
   <div id="samiti_custom_wrap" style="display:none;margin-top:4px"><input type="text" id="custom_samiti_input" placeholder="यहाँ समिति का पूरा नाम लिखें" style="margin-top:4px"></div>
   <div id="samiti_count_info" class="mu" style="font-size:12px;display:flex;justify-content:space-between;flex-wrap:wrap"></div><div id="ncd_info_card" style="display:none;margin-top:6px"></div></div>`}
- else{const ty={t:"text",n:"number",m:"tel",d:"datetime-local",dt:"date"}[q.t];h+=`<input type="${ty}" id="i_${q.k}" name="${q.k}" value="${esc(v)}" ${q.list?`list="${q.list}" autocomplete="off"`:""} ${q.t==="m"?'maxlength="10" inputmode="numeric"':""} ${q.t==="n"?'min="0" step="1" inputmode="numeric"':""}>`}
+ else if(q.k==="when"){
+  const wv=v||nowLocal();ans.when=wv;
+  h+=`<input type="datetime-local" id="i_when" name="when" value="${esc(wv)}" readonly style="background:var(--sf2);color:var(--pr);font-weight:600;border-color:rgba(79,70,229,.3)"><div class="mu" style="font-size:11px;margin-top:4px">🔒 निरीक्षण की तिथि एवं समय स्वतः लॉक है (बदला नहीं जा सकता)</div>`;
+ }
+ else if(q.k==="chair"){
+  const parts=String(v||"").split("|").map(s=>s.trim());
+  const cn=(parts[0]&&!parts[0].startsWith("मो:")&&!parts[0].startsWith("स्थिति:"))?parts[0]:"";
+  const cm=(parts.find(p=>p.startsWith("मो:"))||"").replace("मो:","").trim();
+  const cs=(parts.find(p=>p.startsWith("स्थिति:"))||"").replace("स्थिति:","").trim();
+  const chOpts=["निर्वाचित (Elected)","शासन द्वारा मनोनीत / प्राधिकृत अधिकारी","प्रशासक नियुक्त","पद रिक्त / कार्यवाहक","अन्य"];
+  h+=`<div class="card" style="padding:12px;background:var(--sf2);border-radius:12px;display:grid;gap:8px">
+   <input type="hidden" id="i_chair" name="chair" value="${esc(v)}">
+   <div><small class="mu" style="display:block;margin-bottom:3px">अध्यक्ष का नाम <span class="req">*</span></small><input type="text" id="chair_name" value="${esc(cn)}" placeholder="अध्यक्ष का पूरा नाम लिखें"></div>
+   <div class="row" style="gap:8px">
+    <div style="flex:1;min-width:140px"><small class="mu" style="display:block;margin-bottom:3px">मोबाइल नंबर (10 अंक)</small><input type="tel" id="chair_mob" value="${esc(cm)}" maxlength="10" inputmode="numeric" placeholder="10 अंकों का मोबाइल"></div>
+    <div style="flex:1;min-width:180px"><small class="mu" style="display:block;margin-bottom:3px">कार्यशीलता / चयन प्रकार <span class="req">*</span></small><select id="chair_status"><option value="">-- चुनें --</option>${chOpts.map(o=>`<option value="${esc(o)}" ${cs===o?"selected":""}>${esc(o)}</option>`).join("")}</select></div>
+   </div>
+  </div>`;
+ }
+ else if(q.k==="manager"){
+  const parts=String(v||"").split("|").map(s=>s.trim());
+  const mn=(parts[0]&&!parts[0].startsWith("मो:")&&!parts[0].startsWith("स्थिति:"))?parts[0]:"";
+  const mm=(parts.find(p=>p.startsWith("मो:"))||"").replace("मो:","").trim();
+  const msFull=(parts.find(p=>p.startsWith("स्थिति:"))||"").replace("स्थिति:","").trim();
+  const origM=msFull.match(/\(मूल पद:\s*([^)]+)\)/);
+  const mo=origM?origM[1].trim():"";
+  const ms=msFull.replace(/\s*\(मूल पद:[^)]+\)/,"").trim();
+  const mgOpts=["कैडर प्रबंधक (Cadre)","प्रभारी (In-Charge)","नियमित / संविदा समिति कर्मचारी","पद रिक्त"];
+  const origOpts=["सहायक समिति प्रबंधक","लिपिक","लेखापाल","डाटा एंट्री ऑपरेटर","विक्रेता","प्रोसेस सर्वर","भृत्य","अन्य"];
+  h+=`<div class="card" style="padding:12px;background:var(--sf2);border-radius:12px;display:grid;gap:8px">
+   <input type="hidden" id="i_manager" name="manager" value="${esc(v)}">
+   <div><small class="mu" style="display:block;margin-bottom:3px">प्रबंधक / सचिव का नाम <span class="req">*</span></small><input type="text" id="mgr_name" value="${esc(mn)}" placeholder="प्रबंधक / सचिव का पूरा नाम लिखें"></div>
+   <div class="row" style="gap:8px">
+    <div style="flex:1;min-width:140px"><small class="mu" style="display:block;margin-bottom:3px">मोबाइल नंबर (10 अंक)</small><input type="tel" id="mgr_mob" value="${esc(mm)}" maxlength="10" inputmode="numeric" placeholder="10 अंकों का मोबाइल"></div>
+    <div style="flex:1;min-width:180px"><small class="mu" style="display:block;margin-bottom:3px">कार्यशीलता / पद स्थिति <span class="req">*</span></small><select id="mgr_status"><option value="">-- चुनें --</option>${mgOpts.map(o=>`<option value="${esc(o)}" ${ms===o?"selected":""}>${esc(o)}</option>`).join("")}</select></div>
+   </div>
+   <div id="mgr_orig_wrap" style="${ms.startsWith("प्रभारी")?"":"display:none"}">
+    <small class="mu" style="display:block;margin-bottom:3px">समिति में मूल पद (यदि प्रभारी हैं) <span class="req">*</span></small>
+    <select id="mgr_orig"><option value="">-- मूल पद चुनें --</option>${origOpts.map(o=>`<option value="${esc(o)}" ${mo===o?"selected":""}>${esc(o)}</option>`).join("")}</select>
+   </div>
+  </div>`;
+ }
+ else{const ty={t:"text",n:"number",m:"tel",d:"datetime-local",dt:"date"}[q.t];h+=`<input type="${ty}" id="i_${q.k}" name="${q.k}" value="${esc(v)}" ${q.list?`list="${q.list}" autocomplete="off"`:""} ${q.t==="m"?'maxlength="10" inputmode="numeric"':""} ${q.t==="n"?(q.dec?'min="0" step="0.01" inputmode="decimal"':'min="0" step="1" inputmode="numeric"'):""}>`}
  return h+`<div class="em"></div></div>`}
-function collect(){vq().filter(q=>q.p===step).forEach(q=>{if(q.t==="ph")return;const els=[...app.querySelectorAll(`[name="${q.k}"]`)];if(!els.length)return;
+function syncChairMgr(){
+ const cn=$("#chair_name"),cm=$("#chair_mob"),cs=$("#chair_status"),ic=$("#i_chair");
+ if(cn&&cs&&ic){
+  const n=cn.value.trim(),m=cm?cm.value.trim():"",s=cs.value;
+  ic.value=(n||m||s)?[n,m?"मो: "+m:"",s?"स्थिति: "+s:""].filter(Boolean).join(" | "):"";
+ }
+ const mn=$("#mgr_name"),mm=$("#mgr_mob"),ms=$("#mgr_status"),mo=$("#mgr_orig"),im=$("#i_manager");
+ if(mn&&ms&&im){
+  const n=mn.value.trim(),m=mm?mm.value.trim():"",s=ms.value,o=(s.startsWith("प्रभारी")&&mo&&mo.value)?` (मूल पद: ${mo.value})`:"";
+  im.value=(n||m||s)?[n,m?"मो: "+m:"",s?"स्थिति: "+s+o:""].filter(Boolean).join(" | "):"";
+ }
+}
+function collect(){syncChairMgr();vq().filter(q=>q.p===step).forEach(q=>{if(q.t==="ph")return;const els=[...app.querySelectorAll(`[name="${q.k}"]`)];if(!els.length)return;
  if(q.t==="c")ans[q.k]=els.filter(e=>e.checked).map(e=>e.value);else if(q.t==="r"){const c=els.find(e=>e.checked);ans[q.k]=c?c.value:""}else ans[q.k]=els[0].value.trim()})}
 function validate(){let ok=true;const Qs=vq().filter(q=>q.p===step);const set=(k,m)=>{const b=$("#f_"+k);if(!b)return;b.querySelector(".em").textContent=m;b.querySelector("input,textarea,.opts")?.classList.toggle("err",!!m);if(m)ok=false};
  Qs.forEach(q=>{const v=ans[q.k],e=v==null||v===""||(Array.isArray(v)&&!v.length);let m="";
-  if(!q.opt&&e)m="यह प्रश्न अनिवार्य है";else if(!e){if(q.k==="gps"&&!v)m="कार्यालय का GPS लोकेशन अनिवार्य है — ऊपर हरा ऑटो-जीपीएस बटन दबाएँ";if(q.k==="gps"&&v&&!/^[-+]?\d{1,2}\.\d+,\s*[-+]?\d{1,3}\.\d+$/.test(v.trim()))m="अमान्य GPS निर्देशांक — कृपया ऑटो-जीपीएस बटन दबाकर लोकेशन लें";if(q.t==="m"&&!/^[6-9]\d{9}$/.test(v))m="10 अंकों का सही मोबाइल नंबर दें";if(q.t==="n"&&!/^\d+$/.test(v))m="केवल पूर्ण संख्या दें (0 या अधिक)";if(q.t==="d"&&new Date(v)>new Date(Date.now()+864e5))m="भविष्य की तिथि नहीं हो सकती"}
+  if(!q.opt&&e)m="यह प्रश्न अनिवार्य है";else if(!e){if(q.k==="gps"&&!v)m="कार्यालय का GPS लोकेशन अनिवार्य है — ऊपर हरा ऑटो-जीपीएस बटन दबाएँ";if(q.k==="gps"&&v&&!/^[-+]?\d{1,2}\.\d+,\s*[-+]?\d{1,3}\.\d+$/.test(v.trim()))m="अमान्य GPS निर्देशांक — कृपया ऑटो-जीपीएस बटन दबाकर लोकेशन लें";if(q.t==="m"&&!/^[6-9]\d{9}$/.test(v))m="10 अंकों का सही मोबाइल नंबर दें";if(q.t==="n"&&!(q.dec?/^\d+(\.\d{1,2})?$/:/^\d+$/).test(v))m=q.dec?"सही राशि दर्ज करें (जैसे 941520.32)":"केवल पूर्ण संख्या दें (0 या अधिक)";if(q.t==="d"&&new Date(v)>new Date(Date.now()+864e5))m="भविष्य की तिथि नहीं हो सकती"}
   set(q.k,m)});
- if(step===2&&!$("#f_active .em").textContent&&+ans.active>+ans.members)set("active","सक्रिय सदस्य कुल सदस्यों से अधिक नहीं हो सकते");
+  if(step===0){
+   const cn=$("#chair_name"),cm=$("#chair_mob"),cs=$("#chair_status");
+   if(cn&&cs){
+    const s=cs.value,n=cn.value.trim(),mb=cm?cm.value.trim():"";
+    if(!s)set("chair","अध्यक्ष की कार्यशीलता / चयन प्रकार चुनें");
+    else if(!s.includes("रिक्त")&&!n)set("chair","अध्यक्ष का नाम दर्ज करें");
+    else if(mb&&!/^[6-9]\d{9}$/.test(mb))set("chair","अध्यक्ष का 10 अंकों का सही मोबाइल नंबर दें");
+   }
+   const mn=$("#mgr_name"),mm=$("#mgr_mob"),ms=$("#mgr_status"),mo=$("#mgr_orig");
+   if(mn&&ms){
+    const s=ms.value,n=mn.value.trim(),mb=mm?mm.value.trim():"";
+    if(!s)set("manager","प्रबंधक/सचिव की कार्यशीलता चुनें");
+    else if(!s.includes("रिक्त")&&!n)set("manager","प्रबंधक/सचिव का नाम दर्ज करें");
+    else if(s.startsWith("प्रभारी")&&(!mo||!mo.value))set("manager","प्रभारी का समिति में मूल पद चुनें");
+    else if(mb&&!/^[6-9]\d{9}$/.test(mb))set("manager","प्रबंधक का 10 अंकों का सही मोबाइल नंबर दें");
+   }
+  }
+  if(step===2&&!$("#f_active .em").textContent&&+ans.active>+ans.members)set("active","सक्रिय सदस्य कुल सदस्यों से अधिक नहीं हो सकते");
  if(step===1&&!$("#f_activities .em").textContent&&Array.isArray(ans.activities)&&ans.activities.includes("कोई गतिविधि संचालित नहीं")&&ans.activities.length>1)set("activities","\"कोई गतिविधि संचालित नहीं\" के साथ अन्य विकल्प नहीं चुन सकते");
  if(step===1&&ans.act_reg==="हाँ"&&Array.isArray(ans.activities)&&ans.activities.length===1&&ans.activities[0]==="कोई गतिविधि संचालित नहीं"&&!$("#f_act_reg .em").textContent)set("act_reg","आपने गतिविधि 'नियमित' चुनी है पर संचालित गतिविधि 'कोई नहीं' है — जाँचें");
  if(!ok)app.querySelector(".em:not(:empty)")?.scrollIntoView({block:"center",behavior:"smooth"});return ok}
@@ -435,6 +506,9 @@ function renderForm(){
   };
  }
  const coi=$("#custom_officer_input");if(coi)coi.oninput=()=>{ans.officer=coi.value.trim();saveDraft()};
+ const mgs=$("#mgr_status"),mgow=$("#mgr_orig_wrap");
+ if(mgs&&mgow){mgs.onchange=()=>{mgow.style.display=mgs.value.startsWith("प्रभारी")?"block":"none";syncChairMgr();saveDraft()}}
+ ["#chair_status","#mgr_orig"].forEach(id=>{const el=$(id);if(el)el.onchange=()=>{syncChairMgr();saveDraft()}});
  const g=$("#geo");if(g)g.onclick=()=>fetchGPS();
  const gm=$("#geo_maps");if(gm)gm.onclick=()=>{
   const cur=($("#i_gps")?.value||"").trim();
@@ -1061,7 +1135,16 @@ function openRow(ref){const R=demo?demoRows():rows;let r=R.find(x=>x.ref===ref);
  const ph=(Array.isArray(r.photos)?r.photos:[]).filter(x=>/^[\w-]{10,80}$/.test(x)).map((id,i)=>`<a href="https://drive.google.com/file/d/${id}/view" target="_blank" rel="noopener"><img src="https://drive.google.com/thumbnail?id=${id}&sz=w900" alt="फोटो ${i+1}" style="max-width:100%;border-radius:10px;border:1px solid var(--bd);margin:6px 0"></a>`).join("");
  $("#dr-host").innerHTML=`<div class="dr-bg" id="drbg"><div class="dr" role="dialog" aria-label="सत्यापन विवरण"><div class="row sp"><div style="min-width:0"><h2 style="font-size:18px">${esc(r.samiti)}</h2><span class="mu">${esc(r.ref)} · ${fmtT(r.ts)}</span></div><button class="btn g sm" id="drx">बंद करें ✕</button></div>${ph?`<div style="margin:12px 0">${ph}</div>`:""}${parts}${isOwner&&!demo?`<div style="margin-top:20px" id="drdel"><button class="btn g sm" id="drd1" style="color:var(--er)">इस प्रविष्टि को हटाएँ</button></div>`:""}</div></div>`;
  $("#drx").onclick=closeDrawer;$("#drbg").onclick=e=>{if(e.target.id==="drbg")closeDrawer()};
- const d1=$("#drd1");if(d1)d1.onclick=()=>{$("#drdel").innerHTML=`<div class="warn bad">यह प्रविष्टि स्थायी रूप से हट जाएगी। पक्का?<div class="row" style="margin-top:8px"><button class="btn sm" id="drd2" style="background:var(--er)">हाँ, हटाएँ</button><button class="btn g sm" id="drd3">रद्द करें</button></div></div>`;$("#drd3").onclick=()=>openRow(ref);$("#drd2").onclick=()=>delRow(r)}}
+ const d1=$("#drd1");if(d1)d1.onclick=()=>{
+  $("#drdel").innerHTML=`<div class="warn"><b>⚠ चेतावनी (चरण 1 / 2):</b> क्या आप वाकई <b>${esc(r.samiti)}</b> का डेटा हटाना चाहते हैं?<div class="row" style="margin-top:8px"><button type="button" class="btn sm" id="drd_next" style="background:var(--wa)">आगे बढ़ें (चरण 2) →</button><button type="button" class="btn g sm" id="drd3">रद्द करें</button></div></div>`;
+  $("#drd3").onclick=()=>openRow(ref);
+  $("#drd_next").onclick=()=>{
+   $("#drdel").innerHTML=`<div class="warn bad"><b>🛑 अंतिम पुष्टि (चरण 2 / 2):</b> यह डेटा और इसकी फ़ोटो स्थायी रूप से डिलीट हो जाएँगी और वापस नहीं आएँगी!<label class="row" style="gap:8px;margin:10px 0;cursor:pointer;font-size:13px"><input type="checkbox" id="drd_chk"><span>हाँ, मैं इसे स्थायी रूप से हटाने की पुष्टि करता हूँ</span></label><div class="row"><button type="button" class="btn sm" id="drd2" style="background:var(--er)" disabled>🗑️ स्थायी रूप से हटाएँ</button><button type="button" class="btn g sm" id="drd3">रद्द करें</button></div></div>`;
+   $("#drd3").onclick=()=>openRow(ref);
+   $("#drd_chk").onchange=e=>{$("#drd2").disabled=!e.target.checked};
+   $("#drd2").onclick=()=>delRow(r);
+  };
+ }}
 async function delRow(r){try{await api("delete",{pw,ref:r.ref},30000);closeDrawer();toast("प्रविष्टि हटा दी गई");await fetchRows()}catch(e){toast("हट नहीं सकी — नेटवर्क जाँचें",5000)}}
 function dl(name,data){try{const u=URL.createObjectURL(new Blob([data],{type:name.endsWith(".csv")?"text/csv;charset=utf-8":"text/html;charset=utf-8"})),a=document.createElement("a");a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}catch(e){toast("डाउनलोड नहीं हो सका")}}
 /* ============ शुरुआत ============ */
